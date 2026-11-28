@@ -55,6 +55,18 @@ recorren en este orden de etapas, que sale del nombre de la categoría:
 
 En el detalle, el progreso se lee antes de registrar la visita, para que «primera vez» sea de una visita anterior.
 
+**Cierre de la ruta:** cuando la persona consultó todos los contenidos activos, la ruta reemplaza «Continuar donde
+quedó» por una tarjeta de cierre:
+
+- el mensaje «¡Felicitaciones! Completó el centro de aprendizaje de CampusSeguro» y una medalla en SVG con los colores
+  del módulo (`components/Medalla.tsx`);
+- el resumen: contenidos completados y evaluaciones aprobadas (70 % o más), «X de Y»;
+- si le faltan evaluaciones por aprobar, enlaces a cada una.
+
+Cada etapa con todos sus contenidos vistos muestra «Etapa completada». Al abrir el último contenido pendiente, el
+detalle muestra una vez un aviso discreto de celebración con el enlace a la ruta. Se guarda en `sessionStorage` para no
+repetirlo al recargar, y su animación respeta `prefers-reduced-motion`.
+
 **Generar con IA (RF-14):** en el editor de evaluaciones, quien tiene `ms07:content:manage` elige la categoría y el
 número de preguntas (3 a 10, 5 por defecto) y pulsa «Generar con IA». El botón está deshabilitado sin categoría.
 El front pide el borrador (`POST /api/v1/training/evaluation-drafts`, 202) y lo consulta cada 1,5 s

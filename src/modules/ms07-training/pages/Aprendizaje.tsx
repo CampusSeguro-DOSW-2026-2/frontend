@@ -7,10 +7,11 @@ import { PERMISSION } from '../../../shared/permissions';
 import { errorMessage } from '../../../shared/services/http';
 import { hasPermission } from '../../../shared/services/session';
 import type { Session } from '../../../shared/types';
+import { Medalla } from '../components/Medalla';
 import { trainingApi } from '../services/training';
 import type { Categoria, ContenidoResumen, EvaluacionResumen, Progreso } from '../types';
 import { fechaCorta } from '../utils/formato';
-import { evaluacionesPorEtapa, mejoresPuntajes, rutaDe, vistosDe } from '../utils/ruta';
+import { PUNTAJE_APROBADO, evaluacionesPorEtapa, mejoresPuntajes, rutaDe, vistosDe } from '../utils/ruta';
 import '../styles/aprendizaje.css';
 
 const IconoVisto = () => (
@@ -76,6 +77,11 @@ export default function Aprendizaje({ session, etapa: etapaInicial }: { session:
   const porcentaje = total > 0 ? Math.round((consultados * 100) / total) : 0;
   const nombreCategoria = (id: string) => categorias.find((c) => c.id === id)?.name ?? '';
 
+  // Completó la ruta: consultó todos los contenidos activos
+  const completo = conAvance && total > 0 && consultados === total;
+  const aprobadas = evaluaciones.filter((e) => (puntajes.get(e.id) ?? -1) >= PUNTAJE_APROBADO);
+  const porAprobar = evaluaciones.filter((e) => (puntajes.get(e.id) ?? -1) < PUNTAJE_APROBADO);
+
   const visibles = pasos.filter((p) => (!categoria || p.contenido.categoryId === categoria)
     && (!soloPendientes || !vistos.has(p.contenido.id)));
 
@@ -95,6 +101,33 @@ export default function Aprendizaje({ session, etapa: etapaInicial }: { session:
 
         {!error && total > 0 && (
           <>
+            {completo ? (
+              <section className="ap-felicitacion" aria-labelledby="ap-felicitacion-titulo">
+                <Medalla className="ap-medalla" />
+                <div className="ap-felicitacion-texto">
+                  <h2 id="ap-felicitacion-titulo">¡Felicitaciones! Completó el centro de aprendizaje de CampusSeguro</h2>
+                  <p role="status">
+                    Consultó los <b>{total}</b> contenidos
+                    {evaluaciones.length > 0 && <> y aprobó <b>{aprobadas.length}</b> de <b>{evaluaciones.length}</b> evaluaciones</>}.
+                  </p>
+                  {porAprobar.length > 0 ? (
+                    <div className="ap-por-aprobar">
+                      <p>Le {porAprobar.length === 1 ? 'falta aprobar esta evaluación' : `faltan ${porAprobar.length} evaluaciones por aprobar`}:</p>
+                      <ul>
+                        {porAprobar.map((e) => (
+                          <li key={e.id}>
+                            <a href={`#/evaluaciones/${encodeURIComponent(e.id)}`}>{e.title}</a>
+                            {puntajes.has(e.id) && <small> · su mejor puntaje: {puntajes.get(e.id)} %</small>}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : (
+                    evaluaciones.length > 0 && <p>Aprobó todas las evaluaciones. Puede repasar cualquier etapa cuando quiera.</p>
+                  )}
+                </div>
+              </section>
+            ) : (
             <section className="ap-resumen-ruta" aria-label="Su avance en la ruta">
               <div className="ap-resumen-texto">
                 {conAvance ? (
@@ -114,6 +147,7 @@ export default function Aprendizaje({ session, etapa: etapaInicial }: { session:
                 <small>Etapa {pendiente.etapa.numero} · {pendiente.contenido.title}</small>
               </a>
             </section>
+            )}
 
             <div className="ap-herramientas">
               <label className="ap-elegir">
@@ -159,12 +193,16 @@ export default function Aprendizaje({ session, etapa: etapaInicial }: { session:
                           </h2>
                           <p>{etapa.descripcion}</p>
                         </div>
-                        {conAvance && (
+                        {conAvance && (vistosEtapa === deLaEtapa.length ? (
+                          <span className="ap-etapa-avance completa" role="status">
+                            <IconoVisto /> Etapa completada
+                          </span>
+                        ) : (
                           <span className="ap-etapa-avance" role="status"
                             aria-label={`${vistosEtapa} de ${deLaEtapa.length} contenidos de la etapa consultados`}>
                             {vistosEtapa} de {deLaEtapa.length}
                           </span>
-                        )}
+                        ))}
                       </header>
 
                       <ol className="ap-pasos">
