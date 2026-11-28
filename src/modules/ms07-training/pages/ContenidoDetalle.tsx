@@ -9,6 +9,7 @@ import type { Session } from '../../../shared/types';
 import { trainingApi } from '../services/training';
 import type { Categoria, Contenido, ContenidoResumen, EvaluacionResumen } from '../types';
 import { fechaCorta } from '../utils/formato';
+import { Medalla } from '../components/Medalla';
 import { enlaceEtapa, evaluacionesPorEtapa, rutaDe } from '../utils/ruta';
 import '../styles/aprendizaje.css';
 
@@ -19,6 +20,7 @@ import '../styles/aprendizaje.css';
  * Arriba dice en qué etapa y posición de la ruta está; abajo lleva al contenido anterior y al siguiente en el orden de
  * la ruta (utils/ruta.ts), también entre etapas, y las teclas ← y → hacen lo mismo. Al terminar la última lectura de
  * una etapa con evaluación, primero invita a presentarla, con la opción de seguir sin hacerlo.
+ * Si este era el último contenido pendiente, muestra una sola vez un aviso de celebración (sessionStorage).
  */
 export default function ContenidoDetalle({ session, id }: { session: Session; id: string }) {
   const [contenido, setContenido] = useState<Contenido | null>(null);
@@ -27,6 +29,8 @@ export default function ContenidoDetalle({ session, id }: { session: Session; id
   const [primeraVez, setPrimeraVez] = useState<string | null>(null);
   const [todos, setTodos] = useState<ContenidoResumen[]>([]);
   const [evaluaciones, setEvaluaciones] = useState<EvaluacionResumen[]>([]);
+  // Contenidos que ya había visto antes de esta visita; null si no hay progreso
+  const [vistosAntes, setVistosAntes] = useState<Set<string> | null>(null);
   const puedePresentar = hasPermission(session, PERMISSION.MS07_QUIZ_TAKE);
 
   // Cada contenido empieza arriba: al pasar al siguiente no se queda en el final del anterior
@@ -41,7 +45,10 @@ export default function ContenidoDetalle({ session, id }: { session: Session; id
       ? trainingApi.progreso(session)
         .then((p) => {
           const visto = p.contents.find((c) => c.contentId === id);
-          if (vigente) setPrimeraVez(visto ? visto.firstViewedAt : null);
+          if (vigente) {
+            setPrimeraVez(visto ? visto.firstViewedAt : null);
+            setVistosAntes(new Set(p.contents.filter((c) => c.available).map((c) => c.contentId)));
+          }
         })
         .catch(() => undefined)
       : Promise.resolve();
@@ -80,6 +87,27 @@ export default function ContenidoDetalle({ session, id }: { session: Session; id
   const evaluacionEtapa = paso && cierraEtapa ? evaluacionesPorEtapa(etapas, evaluaciones).get(paso.etapa.clave)?.[0] : undefined;
   const enlace = (c: ContenidoResumen) => `#/aprendizaje/${encodeURIComponent(c.id)}`;
 
+  // Era el último pendiente: todos los demás ya estaban vistos y este no. El aviso se muestra una vez por sesión.
+  const claveFelicitacion = `ms07-ruta-completa:${session.user.id}`;
+  const ultimo = !!vistosAntes && !!paso && !vistosAntes.has(id)
+    && pasos.every((p) => p.contenido.id === id || vistosAntes.has(p.contenido.id));
+  const [yaMostrado] = useState(() => {
+    try {
+      return sessionStorage.getItem(claveFelicitacion) !== null;
+    } catch {
+      return false;
+    }
+  });
+  const celebrar = ultimo && !yaMostrado;
+  useEffect(() => {
+    if (!celebrar) return;
+    try {
+      sessionStorage.setItem(claveFelicitacion, '1');
+    } catch {
+      // Sin almacenamiento se muestra igual, solo que podría repetirse al recargar
+    }
+  }, [celebrar, claveFelicitacion]);
+
   // ← y → pasan de contenido, salvo mientras se escribe en un campo o con teclas modificadoras
   useEffect(() => {
     const alTeclear = (e: KeyboardEvent) => {
@@ -116,6 +144,15 @@ export default function ContenidoDetalle({ session, id }: { session: Session; id
     <>
       <PageHeader badge="APRENDIZAJE" title={contenido.title} subtitle={categoria ? `Categoría: ${categoria}` : ''} context={volver} />
       <main className="content ap-lectura">
+        {celebrar && (
+          <aside className="ap-celebracion" role="status">
+            <Medalla className="ap-celebracion-medalla" />
+            <div>
+              <b>¡Completó todos los contenidos del centro de aprendizaje!</b>
+              <p>Vea su resumen y las evaluaciones que le faltan en la <a href="#/aprendizaje">ruta de aprendizaje</a>.</p>
+            </div>
+          </aside>
+        )}
         {paso && (
           <nav className="ap-miga" aria-label="Ubicación en la ruta de aprendizaje">
             <a href={enlaceEtapa(paso.etapa.clave)}>Etapa {paso.etapa.numero} · {paso.etapa.nombre}</a>
