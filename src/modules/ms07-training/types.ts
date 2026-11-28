@@ -138,7 +138,14 @@ export interface RespuestaTutor {
   answer: string;
   sufficient: boolean;
   sources: FuenteTutor[];
+  /**
+   * Solo cuando la moderación detuvo la pregunta: CRISIS (mensaje de cuidado con la línea de emergencias 123) o
+   * NO_PERMITIDO (recordatorio neutro de para qué sirve el tutor). `answer` trae el mensaje ya en español.
+   */
+  notice?: AvisoTutor;
 }
+
+export type AvisoTutor = 'CRISIS' | 'NO_PERMITIDO';
 
 /** Progreso del usuario (GET /api/v1/training/progress/me). `available` es false si se inactivó después. */
 export interface Progreso {
