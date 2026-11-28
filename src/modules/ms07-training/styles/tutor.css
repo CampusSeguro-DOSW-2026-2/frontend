@@ -104,3 +104,9 @@
   .tu-fila,.tu-escribiendo i{animation:none}
   .tu-sugerencias button,.tu-sugerencias button:hover{transition:none;transform:none}
 }
+
+/* Avisos de la moderación: cuidado (CRISIS) con la línea 123 destacada; NO_PERMITIDO usa la burbuja normal */
+.tu-burbuja.cuidado{background:var(--cream);border:1px solid var(--warn-line);color:var(--ink)}
+.tu-cuidado-titulo{display:block;margin-bottom:4px;font:700 15px/20px 'Outfit',sans-serif;color:var(--dark)}
+.tu-linea{display:inline-flex;align-items:center;justify-content:center;min-width:56px;min-height:32px;margin:0 2px;padding:0 10px;border-radius:999px;background:var(--red);color:var(--on-color);font:800 16px/1 'Outfit',sans-serif;text-decoration:none;vertical-align:middle}
+.tu-linea:focus-visible{outline:2px solid var(--dark);outline-offset:2px}
