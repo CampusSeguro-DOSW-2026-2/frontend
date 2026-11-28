@@ -1,26 +1,38 @@
 import { Mensaje } from '../../../shared/components/Mensaje';
 import { Cargando } from '../../../shared/components/Cargando';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { PageHeader } from '../../../shared/components/Layout';
 import { PERMISSION } from '../../../shared/permissions';
 import { errorMessage } from '../../../shared/services/http';
 import { hasPermission } from '../../../shared/services/session';
 import type { Session } from '../../../shared/types';
 import { trainingApi } from '../services/training';
-import type { Categoria, Contenido } from '../types';
+import type { Categoria, Contenido, ContenidoResumen, EvaluacionResumen } from '../types';
 import { fechaCorta } from '../utils/formato';
+import { enlaceEtapa, evaluacionesPorEtapa, rutaDe } from '../utils/ruta';
 import '../styles/aprendizaje.css';
 
 /**
  * RF-12 Detalle de un contenido. El cuerpo es texto plano y se muestra como tal. Al abrirlo se registra la consulta
  * en el progreso del usuario (RF-13): si ese registro falla, la lectura no se interrumpe. Si ya lo había consultado
  * antes, una línea discreta dice desde cuándo (solo con ms07:quiz:take; si el progreso falla, no se muestra nada).
+ * Arriba dice en qué etapa y posición de la ruta está; abajo lleva al contenido anterior y al siguiente en el orden de
+ * la ruta (utils/ruta.ts), también entre etapas, y las teclas ← y → hacen lo mismo. Al terminar la última lectura de
+ * una etapa con evaluación, primero invita a presentarla, con la opción de seguir sin hacerlo.
  */
 export default function ContenidoDetalle({ session, id }: { session: Session; id: string }) {
   const [contenido, setContenido] = useState<Contenido | null>(null);
   const [categorias, setCategorias] = useState<Categoria[]>([]);
   const [error, setError] = useState('');
   const [primeraVez, setPrimeraVez] = useState<string | null>(null);
+  const [todos, setTodos] = useState<ContenidoResumen[]>([]);
+  const [evaluaciones, setEvaluaciones] = useState<EvaluacionResumen[]>([]);
+  const puedePresentar = hasPermission(session, PERMISSION.MS07_QUIZ_TAKE);
+
+  // Cada contenido empieza arriba: al pasar al siguiente no se queda en el final del anterior
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, []);
 
   useEffect(() => {
     let vigente = true;
@@ -44,11 +56,44 @@ export default function ContenidoDetalle({ session, id }: { session: Session; id
         }
       })
       .catch((err: unknown) => { if (vigente) setError(errorMessage(err)); });
-    trainingApi.categorias(session, true)
+    // Las mismas categorías que la lista, para que la ruta tenga el mismo orden; si algo falla, no hay navegación
+    trainingApi.categorias(session)
       .then((lista) => { if (vigente) setCategorias(lista); })
       .catch(() => { if (vigente) setCategorias([]); });
+    trainingApi.todosLosContenidos(session)
+      .then((lista) => { if (vigente) setTodos(lista); })
+      .catch(() => { if (vigente) setTodos([]); });
+    if (puedePresentar) {
+      trainingApi.evaluaciones(session, { size: 100 })
+        .then((p) => { if (vigente) setEvaluaciones(p.contenido); })
+        .catch(() => { if (vigente) setEvaluaciones([]); });
+    }
     return () => { vigente = false; };
-  }, [session, id]);
+  }, [session, id, puedePresentar]);
+
+  const { pasos, etapas } = useMemo(() => rutaDe(todos, categorias), [todos, categorias]);
+  const indice = pasos.findIndex((p) => p.contenido.id === id);
+  const paso = indice >= 0 ? pasos[indice] : undefined;
+  const anterior = indice > 0 ? pasos[indice - 1] : undefined;
+  const siguiente = indice >= 0 && indice + 1 < pasos.length ? pasos[indice + 1] : undefined;
+  const cierraEtapa = !!paso && (!siguiente || siguiente.etapa.clave !== paso.etapa.clave);
+  const evaluacionEtapa = paso && cierraEtapa ? evaluacionesPorEtapa(etapas, evaluaciones).get(paso.etapa.clave)?.[0] : undefined;
+  const enlace = (c: ContenidoResumen) => `#/aprendizaje/${encodeURIComponent(c.id)}`;
+
+  // ← y → pasan de contenido, salvo mientras se escribe en un campo o con teclas modificadoras
+  useEffect(() => {
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
+      const objetivo = e.target as HTMLElement | null;
+      if (objetivo && (objetivo.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(objetivo.tagName))) return;
+      const destino = e.key === 'ArrowLeft' ? anterior : e.key === 'ArrowRight' ? siguiente : undefined;
+      if (!destino) return;
+      e.preventDefault();
+      window.location.hash = enlace(destino.contenido);
+    };
+    window.addEventListener('keydown', alTeclear);
+    return () => window.removeEventListener('keydown', alTeclear);
+  }, [anterior, siguiente]);
 
   const volver = <a className="ap-volver" href="#/aprendizaje">← Centro de aprendizaje</a>;
 
@@ -70,7 +115,13 @@ export default function ContenidoDetalle({ session, id }: { session: Session; id
   return (
     <>
       <PageHeader badge="APRENDIZAJE" title={contenido.title} subtitle={categoria ? `Categoría: ${categoria}` : ''} context={volver} />
-      <main className="content">
+      <main className="content ap-lectura">
+        {paso && (
+          <nav className="ap-miga" aria-label="Ubicación en la ruta de aprendizaje">
+            <a href={enlaceEtapa(paso.etapa.clave)}>Etapa {paso.etapa.numero} · {paso.etapa.nombre}</a>
+            <span aria-current="page">{paso.posicion} de {pasos.length}</span>
+          </nav>
+        )}
         <article className="ap-articulo">
           {contenido.status === 'INACTIVO' && (
             <Mensaje tono="info">Este contenido está inactivo: solo lo ve quien administra.</Mensaje>
@@ -81,6 +132,40 @@ export default function ContenidoDetalle({ session, id }: { session: Session; id
             {primeraVez && <> · Consultado por primera vez el {fechaCorta(primeraVez)}</>}
           </p>
         </article>
+
+        {paso && (
+          <nav className="ap-navegacion" aria-label="Contenido anterior y siguiente">
+            {evaluacionEtapa && (
+              <div className="ap-cierre-etapa">
+                <p>Terminó la etapa «{paso.etapa.nombre}». ¿Quiere comprobar lo que aprendió?</p>
+                <a className="btn red" href={`#/evaluaciones/${encodeURIComponent(evaluacionEtapa.id)}`}>
+                  Presentar la evaluación de esta etapa
+                </a>
+              </div>
+            )}
+            <div className="ap-pasar">
+              {anterior ? (
+                <a className="ap-pasar-enlace" href={enlace(anterior.contenido)} rel="prev">
+                  <small>← Anterior</small>
+                  <span>{anterior.contenido.title}</span>
+                </a>
+              ) : <span />}
+              {siguiente ? (
+                <a className={`ap-pasar-enlace siguiente${evaluacionEtapa ? '' : ' principal'}`}
+                  href={enlace(siguiente.contenido)} rel="next">
+                  <small>{evaluacionEtapa ? 'Seguir sin presentarla →' : 'Siguiente →'}</small>
+                  <span>{siguiente.contenido.title}</span>
+                </a>
+              ) : (
+                <a className="ap-pasar-enlace siguiente" href="#/aprendizaje">
+                  <small>Fin de la ruta</small>
+                  <span>Volver a la ruta de aprendizaje</span>
+                </a>
+              )}
+            </div>
+            <p className="ap-teclas" aria-hidden="true">También puede usar las teclas ← y →</p>
+          </nav>
+        )}
       </main>
     </>
   );
