@@ -31,6 +31,12 @@ usuario (10 por minuto y 100 por día por defecto): al superarlo responde 429 y 
 seguidas. Espere un momento y vuelva a intentarlo.» con el botón Reintentar. MS07 quita los datos personales de la
 pregunta antes de enviarla a la IA, pero es mejor no escribirlos.
 
+Si la moderación de MS07 detiene la pregunta, la respuesta trae `notice`:
+
+- **`CRISIS`:** el mensaje de cuidado se muestra en una burbuja cálida, con el título «Usted es importante», sin las
+  preguntas de ejemplo y con la línea de emergencias **123** destacada como botón (`tel:123`).
+- **`NO_PERMITIDO`:** el mensaje neutro de MS07 en la burbuja normal, con dos preguntas de ejemplo.
+
 **Ruta de aprendizaje (`utils/ruta.ts`):** el centro de aprendizaje es un curso corto. Los contenidos activos se
 recorren en este orden de etapas, que sale del nombre de la categoría:
 
