@@ -122,3 +122,25 @@
   .ap-teclas{display:none}
 }
 @media (prefers-reduced-motion:reduce){.ap-pasar-enlace{transition:none}}
+
+/* Cierre de la ruta: felicitación, etapa completada y aviso al leer el último contenido */
+.ap-felicitacion{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:24px;border-radius:16px;background:linear-gradient(135deg,var(--cream),var(--surface));border:1px solid var(--warn-line);box-shadow:var(--shadow-sm)}
+.ap-medalla{flex:none;width:96px;height:96px}
+.ap-felicitacion-texto{flex:1 1 280px;display:flex;flex-direction:column;gap:8px}
+.ap-felicitacion-texto h2{font:800 22px/28px 'Outfit',sans-serif;color:var(--red)}
+.ap-felicitacion-texto p{color:var(--ink);font-size:15px;line-height:150%}
+.ap-por-aprobar ul{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px}
+.ap-por-aprobar a{display:inline-flex;align-items:center;min-height:var(--tap);padding:0 14px;border-radius:999px;border:1px solid var(--warn-line);background:var(--surface);color:var(--red);font-weight:600;text-decoration:none}
+.ap-por-aprobar a:hover{border-color:var(--red)}
+.ap-por-aprobar small{color:var(--mut)}
+.ap-etapa-avance.completa{display:inline-flex;align-items:center;gap:4px;background:var(--ok-bg);color:var(--ok)}
+.ap-etapa-avance.completa svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.ap-celebracion{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:14px;background:var(--ok-bg);border:1px solid var(--ok-line);color:var(--ok);animation:ap-aparecer 420ms var(--ease-out) both}
+.ap-celebracion b{font:700 16px/22px 'Outfit',sans-serif}
+.ap-celebracion p{color:var(--ink);font-size:14px}
+.ap-celebracion a{color:var(--red);font-weight:600}
+.ap-celebracion-medalla{flex:none;width:48px;height:48px;animation:ap-girar 900ms var(--ease-out) both}
+@keyframes ap-aparecer{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes ap-girar{from{transform:scale(.6) rotate(-20deg)}to{transform:none}}
+@media (max-width:520px){.ap-felicitacion{padding:18px;text-align:center;justify-content:center}.ap-por-aprobar ul{justify-content:center}.ap-medalla{width:80px;height:80px}}
+@media (prefers-reduced-motion:reduce){.ap-celebracion,.ap-celebracion-medalla{animation:none}}
