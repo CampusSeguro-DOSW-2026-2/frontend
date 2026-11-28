@@ -64,3 +64,24 @@
 
 /* Áreas táctiles de 44 px en celular y escritorio (docs/PATRONES-UI.md) */
 .evl-mini{min-height:var(--tap)}
+
+/* Resultado de una evaluación: puntaje grande en un anillo, aprobado o por repasar */
+.evl-resultado{flex-wrap:wrap;outline:none}
+.evl-resultado:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.evl-resultado.aprobado{border-color:var(--ok-line);background:var(--ok-bg)}
+.evl-resultado.repasar{border-color:var(--warn-line);background:var(--warn-bg)}
+.evl-anillo{--avance:0%;flex:none;display:grid;place-items:center;width:128px;height:128px;border-radius:50%;background:conic-gradient(var(--anillo,var(--red)) var(--avance),var(--line) 0)}
+.evl-resultado.aprobado .evl-anillo{--anillo:var(--ok)}
+.evl-resultado.repasar .evl-anillo{--anillo:var(--amber)}
+.evl-anillo .evl-puntaje{display:grid;place-items:center;width:100px;height:100px;border-radius:50%;background:var(--surface);font-size:34px}
+.evl-resultado.aprobado .evl-puntaje{color:var(--ok)}
+.evl-resultado.repasar .evl-puntaje{color:var(--warn)}
+.evl-resultado-texto{flex:1 1 260px;display:flex;flex-direction:column;gap:8px}
+.evl-correctas{font:700 16px/22px 'Outfit',sans-serif;color:var(--ink)}
+.evl-resultado-texto a:not(.btn){color:var(--red);font-weight:600}
+.evl-resultado-texto .evl-acciones{margin-top:8px}
+@media (max-width:520px){
+  .evl-resultado{justify-content:center;text-align:center}
+  .evl-resultado-texto .evl-acciones{justify-content:center}
+  .evl-acciones .btn{min-width:0;flex:1 1 100%}
+}

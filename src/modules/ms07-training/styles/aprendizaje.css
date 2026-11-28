@@ -62,7 +62,7 @@
 .ap-elegir{display:inline-flex;align-items:center;gap:8px;font:600 13px/1 'Geist',sans-serif;color:var(--mut)}
 .ap-elegir select{min-height:var(--tap);padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:400 14px/1 'Geist',sans-serif;max-width:220px}
 .ap-etapas{display:flex;flex-direction:column;gap:20px;margin:0;padding:0;list-style:none}
-.ap-etapa{display:flex;flex-direction:column;gap:14px;padding:20px;background:var(--surface);border:1px solid var(--line);border-radius:16px;scroll-margin-top:16px}
+.ap-etapa{display:flex;flex-direction:column;gap:14px;padding:20px;background:var(--surface);border:1px solid var(--line);border-radius:16px;scroll-margin-top:96px}
 .ap-etapa-cab{display:flex;align-items:flex-start;gap:14px}
 .ap-etapa-num{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--red);color:var(--on-color);font:800 18px/1 'Outfit',sans-serif}
 .ap-etapa-texto{flex:1;min-width:0}
