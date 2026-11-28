@@ -22,8 +22,11 @@ export const PERMISOS_MS07 = {
 const SIN_ACCESO = <main className="page"><Mensaje tono="error">No tiene permisos para ver esta sección.</Mensaje></main>;
 
 /** Rutas de MS07. Devuelve undefined si la ruta no es de este módulo. */
-export function trainingRoutes(route: string, session: Session | null): ReactNode | undefined {
+export function trainingRoutes(fullRoute: string, session: Session | null): ReactNode | undefined {
   if (!session) return undefined;
+  // La ruta de aprendizaje acepta ?etapa=clave para abrirse en una etapa (por ejemplo, desde una evaluación)
+  const [route, consulta = ''] = fullRoute.split('?');
+  const etapa = new URLSearchParams(consulta).get('etapa') ?? undefined;
   if (route === '/admin/evaluaciones') {
     return hasPermission(session, PERMISOS_MS07.administrar) ? <AdminEvaluaciones session={session} /> : SIN_ACCESO;
   }
@@ -33,7 +36,7 @@ export function trainingRoutes(route: string, session: Session | null): ReactNod
   // Contenidos: los lee la comunidad (content:read) y también quien administra
   if (route === '/aprendizaje') {
     return hasPermission(session, PERMISOS_MS07.leer, PERMISOS_MS07.administrar)
-      ? <Aprendizaje session={session} />
+      ? <Aprendizaje key={etapa ?? ''} session={session} etapa={etapa} />
       : SIN_ACCESO;
   }
   const contenido = route.match(/^\/aprendizaje\/([^/]+)$/);
