@@ -8,7 +8,7 @@
 
 | Ruta | Pantalla | Permiso | Qué hace |
 |---|---|---|---|
-| `#/aprendizaje` | `pages/Aprendizaje.tsx` | `ms07:content:read` o `ms07:content:manage` | Contenidos activos, con filtro por categoría. Un contenido activo se ve aunque su categoría esté inactiva. Con `ms07:quiz:take` muestra el progreso: barra «Ha consultado X de Y contenidos» (de la categoría elegida o de todas), marca «Visto» con la fecha de la última consulta en cada tarjeta y el filtro «Solo pendientes» |
+| `#/aprendizaje` | `pages/Aprendizaje.tsx` | `ms07:content:read` o `ms07:content:manage` | Ruta de aprendizaje por etapas (ver abajo): resumen «Ha completado X de Y contenidos» con barra y «Continuar donde quedó» o «Empezar», cada etapa con su avance, sus contenidos numerados con la marca «Visto» y, si tiene evaluación, «Ponga a prueba lo aprendido» con el mejor puntaje. Filtro compacto por categoría y «Solo pendientes». `#/aprendizaje?etapa=actue` abre la ruta en esa etapa |
 | `#/aprendizaje/{id}` | `pages/ContenidoDetalle.tsx` | `ms07:content:read` o `ms07:content:manage` | Lee el contenido y registra la consulta en el progreso (`POST /contents/{id}/views`; si falla, no interrumpe la lectura). Si ya lo había consultado, dice «Consultado por primera vez el …» |
 | `#/admin/aprendizaje` | `pages/AdminContenidos.tsx` | `ms07:content:manage` | Crear, modificar, inactivar y reactivar contenidos y categorías (editores en `components/EditorContenido.tsx` y `components/EditorCategoria.tsx`) |
 | `#/evaluaciones` | `pages/Evaluaciones.tsx` | `ms07:quiz:take` | Evaluaciones activas, con filtro por categoría |
@@ -31,12 +31,29 @@ usuario (10 por minuto y 100 por día por defecto): al superarlo responde 429 y 
 seguidas. Espere un momento y vuelva a intentarlo.» con el botón Reintentar. MS07 quita los datos personales de la
 pregunta antes de enviarla a la IA, pero es mejor no escribirlos.
 
-**Progreso en el centro de aprendizaje (RF-13):** `#/aprendizaje` y `#/aprendizaje/{id}` consultan
-`GET /api/v1/training/progress/me` solo si la sesión tiene `ms07:quiz:take`; si no, la pantalla sigue igual. Y es el
-`total_elementos` del listado y X son los contenidos consultados que siguen activos en ese mismo grupo. «Solo
-pendientes» filtra en el navegador, así que solo se ofrece cuando todos los contenidos caben en una página. En el
-detalle, el progreso se lee antes de registrar la visita, para que «primera vez» sea de una visita anterior. Si la
-consulta de progreso falla, la lista y el detalle se muestran igual, sin barra, marcas ni mensaje de error.
+**Ruta de aprendizaje (`utils/ruta.ts`):** el centro de aprendizaje es un curso corto. Los contenidos activos se
+recorren en este orden de etapas, que sale del nombre de la categoría:
+
+| Etapa | Categorías |
+|---|---|
+| 1. Prepárese | Antes |
+| 2. Actúe | Durante |
+| 3. Después de la emergencia | Después |
+| 4. Evacuación | Evacuación |
+| 5. Según el lugar | Salones, Laboratorios, Auditorios y Oficinas, en ese orden |
+| Más temas | Cualquier otra categoría (por ejemplo, una nueva del ADMIN), para que nada quede por fuera |
+
+- **Mismo orden en todas partes:** la lista, el detalle, el resultado de una evaluación y el filtro de categorías usan
+  esta misma utilidad.
+- **Orden dentro de una categoría:** por fecha de creación cuando la API la entrega y, si no, por título. Hoy el
+  listado de contenidos no trae `createdAt`, así que el orden es por título.
+- **Datos que carga:** todos los contenidos (`todosLosContenidos`), así que «Solo pendientes» funciona siempre.
+- **Progreso:** el avance y las marcas salen de `GET /api/v1/training/progress/me`, solo con `ms07:quiz:take`. Sin ese
+  permiso la ruta se ve igual, sin marcas ni barras.
+- **Evaluación de cada etapa:** sale de las evaluaciones activas de sus categorías, con el mejor puntaje del progreso.
+- **Si algo falla:** si el progreso o las evaluaciones fallan, la ruta se muestra sin ellos y sin mensaje de error.
+
+En el detalle, el progreso se lee antes de registrar la visita, para que «primera vez» sea de una visita anterior.
 
 **Generar con IA (RF-14):** en el editor de evaluaciones, quien tiene `ms07:content:manage` elige la categoría y el
 número de preguntas (3 a 10, 5 por defecto) y pulsa «Generar con IA». El botón está deshabilitado sin categoría.
