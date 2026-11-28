@@ -1,4 +1,5 @@
 import type { Categoria } from '../types';
+import { posicionClave as posicion } from '../utils/ruta';
 import '../styles/aprendizaje.css';
 
 /** Grupos del filtro, en el orden en que se piensa una emergencia: primero el momento y después el lugar. */
@@ -6,14 +7,6 @@ const GRUPOS: { titulo: string; claves: string[] }[] = [
   { titulo: 'Momento', claves: ['antes', 'durante', 'despues'] },
   { titulo: 'Lugar', claves: ['auditorio', 'laboratorio', 'oficina', 'salon', 'evacuacion'] },
 ];
-
-const normalizar = (texto: string) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-
-/** Posición de la categoría dentro de su grupo (según la primera clave que aparece en su nombre) o -1. */
-const posicion = (nombre: string, claves: string[]) => {
-  const n = normalizar(nombre);
-  return claves.findIndex((clave) => n.includes(clave));
-};
 
 /**
  * Filtro por categoría agrupado en «Momento» (Antes, Durante, Después) y «Lugar» (Auditorios, Laboratorios, Oficinas,
