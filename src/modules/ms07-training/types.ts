@@ -86,6 +86,27 @@ export interface EvaluacionRequest {
   questions: { statement: string; options: { text: string; correct: boolean }[] }[];
 }
 
+/** Estado de un borrador de evaluación que escribe la IA (RF-14). */
+export type EstadoBorrador = 'EN_PROCESO' | 'LISTO' | 'FALLIDO';
+
+/** Cuerpo para pedir un borrador: `questions` de 3 a 10; `topic` es opcional. */
+export interface BorradorRequest {
+  categoryId: string;
+  questions: number;
+  topic?: string;
+}
+
+/**
+ * Borrador de evaluación (POST y GET /api/v1/training/evaluation-drafts). `draft` llega solo con LISTO y tiene la forma
+ * exacta del cuerpo para crear una evaluación; `message` llega solo con FALLIDO, ya en español. MS07 nunca lo guarda.
+ */
+export interface BorradorEvaluacion {
+  id: string;
+  status: EstadoBorrador;
+  draft?: EvaluacionRequest;
+  message?: string;
+}
+
 export interface Respuesta {
   questionId: string;
   optionId: string;
@@ -117,7 +138,14 @@ export interface RespuestaTutor {
   answer: string;
   sufficient: boolean;
   sources: FuenteTutor[];
+  /**
+   * Solo cuando la moderación detuvo la pregunta: CRISIS (mensaje de cuidado con la línea de emergencias 123) o
+   * NO_PERMITIDO (recordatorio neutro de para qué sirve el tutor). `answer` trae el mensaje ya en español.
+   */
+  notice?: AvisoTutor;
 }
+
+export type AvisoTutor = 'CRISIS' | 'NO_PERMITIDO';
 
 /** Progreso del usuario (GET /api/v1/training/progress/me). `available` es false si se inactivó después. */
 export interface Progreso {

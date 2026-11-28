@@ -4,7 +4,7 @@ import { PageHeader } from '../../../shared/components/Layout';
 import { ApiError, errorMessage } from '../../../shared/services/http';
 import type { Session } from '../../../shared/types';
 import { trainingApi } from '../services/training';
-import type { FuenteTutor } from '../types';
+import type { AvisoTutor, FuenteTutor } from '../types';
 import { respuestaLocal } from '../utils/tutorLocal';
 import '../styles/tutor.css';
 
@@ -41,7 +41,7 @@ const ejemplos = (posicion: number) => {
 
 type Mensaje =
   | { id: string; de: 'usuario'; texto: string }
-  | { id: string; de: 'tutor'; texto: string; suficiente: boolean; fuentes: FuenteTutor[] }
+  | { id: string; de: 'tutor'; texto: string; suficiente: boolean; fuentes: FuenteTutor[]; aviso?: AvisoTutor }
   | { id: string; de: 'error'; texto: string; pregunta: string };
 
 let contador = 0;
@@ -82,6 +82,13 @@ function mensajeDeError(err: unknown): string {
     return NO_DISPONIBLE;
   }
   return errorMessage(err);
+}
+
+/** El 123 del mensaje de cuidado se destaca y se puede marcar desde el celular. */
+function conLinea123(texto: string) {
+  return texto.split(/(\b123\b)/).map((parte, i) => (parte === '123'
+    ? <a key={i} className="tu-linea" href="tel:123">123</a>
+    : parte));
 }
 
 /** El modelo a veces marca negritas con asteriscos: se muestran como texto normal. */
@@ -170,6 +177,7 @@ export default function Tutor({ session }: { session: Session }) {
       if (!vivo.current) return;
       setMensajes((actuales) => [...actuales, {
         id: nuevoId(), de: 'tutor', texto: sinMarcas(respuesta.answer), suficiente: respuesta.sufficient,
+        aviso: respuesta.notice,
         fuentes: respuesta.sources ?? [],
       }]);
     } catch (err) {
@@ -249,7 +257,36 @@ export default function Tutor({ session }: { session: Session }) {
                   <li key={m.id} className={`tu-fila ${m.de === 'usuario' ? 'propia' : ''}`}>
                     {m.de === 'usuario' && <div className="tu-burbuja usuario">{m.texto}</div>}
 
-                    {m.de === 'tutor' && (
+                    {m.de === 'tutor' && m.aviso === 'CRISIS' && (
+                      <>
+                        <span className="tu-avatar" aria-hidden="true"><IconoTutor /></span>
+                        <div className="tu-burbuja tutor cuidado" role="alert">
+                          <b className="tu-cuidado-titulo">Usted es importante</b>
+                          <p className="tu-texto">{conLinea123(m.texto)}</p>
+                        </div>
+                      </>
+                    )}
+
+                    {m.de === 'tutor' && m.aviso === 'NO_PERMITIDO' && (
+                      <>
+                        <span className="tu-avatar" aria-hidden="true"><IconoTutor /></span>
+                        <div className="tu-burbuja tutor">
+                          <p className="tu-texto">{m.texto}</p>
+                          <div className="tu-ejemplos">
+                            <span>Puede preguntarme, por ejemplo</span>
+                            <ul>
+                              {ejemplos(posicion).map((s) => (
+                                <li key={s}>
+                                  <button type="button" onClick={() => void preguntar(s)} disabled={enviando}>{s}</button>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    {m.de === 'tutor' && !m.aviso && (
                       <>
                         <span className="tu-avatar" aria-hidden="true"><IconoTutor /></span>
                         <div className="tu-burbuja tutor">
