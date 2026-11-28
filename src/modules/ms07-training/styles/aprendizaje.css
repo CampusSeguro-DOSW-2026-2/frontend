@@ -95,3 +95,30 @@
   .ap-etapa-num{width:34px;height:34px;font-size:16px}
 }
 @media (prefers-reduced-motion:reduce){.ap-paso-titulo{transition:none}}
+
+/* Lectura de un contenido dentro de la ruta: ubicación arriba, anterior y siguiente abajo */
+.ap-lectura{display:flex;flex-direction:column;gap:16px;padding-bottom:88px}
+.ap-miga{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:600 13px/18px 'Geist',sans-serif;color:var(--mut)}
+.ap-miga a{display:inline-flex;align-items:center;min-height:var(--tap);color:var(--red);text-decoration:none}
+.ap-miga a:hover{text-decoration:underline}
+.ap-miga span::before{content:'—';margin-right:8px;color:var(--line)}
+.ap-navegacion{display:flex;flex-direction:column;gap:12px}
+.ap-cierre-etapa{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 20px;border-radius:16px;background:var(--cream);border:1px solid var(--warn-line)}
+.ap-cierre-etapa p{font:600 15px/22px 'Outfit',sans-serif;color:var(--ink)}
+.ap-pasar{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ap-pasar-enlace{display:flex;flex-direction:column;gap:4px;min-height:var(--tap);padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;transition:border-color var(--dur-ui) var(--ease-out)}
+.ap-pasar-enlace:hover{border-color:var(--red)}
+.ap-pasar-enlace:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.ap-pasar-enlace small{font:600 12px/16px 'Geist',sans-serif;color:var(--mut)}
+.ap-pasar-enlace span{font:600 15px/20px 'Outfit',sans-serif;overflow-wrap:anywhere}
+.ap-pasar-enlace.siguiente{text-align:right;align-items:flex-end}
+.ap-pasar-enlace.principal{background:var(--red);border-color:var(--red);color:var(--on-color)}
+.ap-pasar-enlace.principal small{color:var(--on-color);opacity:.85}
+.ap-teclas{color:var(--mut);font-size:12px;text-align:center}
+/* El botón flotante del tutor no tapa el siguiente contenido */
+@media (max-width:520px){
+  .ap-pasar{grid-template-columns:1fr}
+  .ap-pasar-enlace.siguiente{order:-1}
+  .ap-teclas{display:none}
+}
+@media (prefers-reduced-motion:reduce){.ap-pasar-enlace{transition:none}}
